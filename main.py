@@ -50,11 +50,11 @@ def avoidsCollisionsWithBody(new_head_x, new_head_y, body):
     
     return True
 
-def avoidsCollisionWithOpponents(new_head_x, new_head_y, game_state):
+def avoidsCollisionWithBodies(new_head_x, new_head_y, game_state):
     for snake in game_state["board"]["snakes"]:
         # Ignore tail, as it moves
         # Ignoreing Tail FAILS if enemy eats...
-        if not avoidsCollisionsWithBody(new_head_x, new_head_y, snake["body"]):
+        if not avoidsCollisionsWithBody(new_head_x, new_head_y, snake["body"][:1]):
             return False
 
     return True
@@ -107,7 +107,7 @@ def getSafeMoves(game_state: typing.Dict):
         if not (avoidsBoundaries(new_head_x, new_head_y, board_width, board_height)):
             continue
 
-        if not (avoidsCollisionWithOpponents(new_head_x, new_head_y, game_state)):
+        if not (avoidsCollisionWithBodies(new_head_x, new_head_y, game_state)):
             continue
 
         print(f"Added Save move {move}")
