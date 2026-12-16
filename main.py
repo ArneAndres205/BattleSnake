@@ -38,14 +38,9 @@ def start(game_state: typing.Dict):
 def end(game_state: typing.Dict):
     print("GAME OVER\n")
 
-
-# move is called on every turn and returns your next move
-# Valid moves are "up", "down", "left", or "right"
-# See https://docs.battlesnake.com/api/example-move for available data
-def move(game_state: typing.Dict) -> typing.Dict:
-
+def getSafeMoves(game_state: typing.Dict):
     is_move_safe = {"up": True, "down": True, "left": True, "right": True}
-
+    
     # We've included code to prevent your Battlesnake from moving backwards
     my_head = game_state["you"]["body"][0]  # Coordinates of your head
     my_neck = game_state["you"]["body"][1]  # Coordinates of your "neck"
@@ -63,8 +58,13 @@ def move(game_state: typing.Dict) -> typing.Dict:
         is_move_safe["up"] = False
 
     # TODO: Step 1 - Prevent your Battlesnake from moving out of bounds
-    # board_width = game_state['board']['width']
-    # board_height = game_state['board']['height']
+    board_width = game_state['board']['width']
+    board_height = game_state['board']['height']
+
+    is_move_safe["left"] = False if not is_move_safe["left"] else my_head["x"] - 1 > 0
+    is_move_safe["right"] = False if not is_move_safe["right"] else my_head["x"] + 1 < board_width
+    is_move_safe["up"] = False if not is_move_safe["up"] else my_head["y"] + 1 < board_height
+    is_move_safe["down"] = False if not is_move_safe["down"] else my_head["y"] - 1 > 0
 
     # TODO: Step 2 - Prevent your Battlesnake from colliding with itself
     # my_body = game_state['you']['body']
@@ -77,6 +77,17 @@ def move(game_state: typing.Dict) -> typing.Dict:
     for move, isSafe in is_move_safe.items():
         if isSafe:
             safe_moves.append(move)
+            print(f"Added Save move {move}")
+
+
+    return safe_moves
+
+
+# move is called on every turn and returns your next move
+# Valid moves are "up", "down", "left", or "right"
+# See https://docs.battlesnake.com/api/example-move for available data
+def move(game_state: typing.Dict) -> typing.Dict:
+    safe_moves = getSafeMoves(game_state)
 
     if len(safe_moves) == 0:
         print(f"MOVE {game_state['turn']}: No safe moves detected! Moving down")
