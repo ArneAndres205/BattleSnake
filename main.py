@@ -38,6 +38,35 @@ def start(game_state: typing.Dict):
 def end(game_state: typing.Dict):
     print("GAME OVER\n")
 
+def avoidCollision(my_head, my_body, move_x, move_y):
+    
+    if(len(my_body) <= 2):
+        print(f"Early out len:{len(my_body)}")
+        return True
+
+    #bunched up on one square at start
+    if(my_body[1] == my_body[2]):
+        return True
+
+    new_head_x = my_head["x"] + move_x
+    new_head_y = my_head["y"] + move_y
+
+    #print(f"move: {move_x}/{move_y}")
+    # skip head and neck
+    for segment in my_body[2:]:
+        
+        segment_x = segment["x"]
+        segment_y = segment["y"]
+        #print(f"new head x: {new_head_x}, new head y: {new_head_y}")
+        #print(f"segment x: {segment_x}, segment y: {segment_y}")
+        hit = segment["x"] == new_head_x and segment["y"] == new_head_y
+        if hit == True:
+            return False
+
+    return True
+
+
+
 def getSafeMoves(game_state: typing.Dict):
     is_move_safe = {"up": True, "down": True, "left": True, "right": True}
     
@@ -64,10 +93,27 @@ def getSafeMoves(game_state: typing.Dict):
     is_move_safe["left"] = False if not is_move_safe["left"] else my_head["x"] - 1 > 0
     is_move_safe["right"] = False if not is_move_safe["right"] else my_head["x"] + 1 < board_width
     is_move_safe["up"] = False if not is_move_safe["up"] else my_head["y"] + 1 < board_height
+    head = my_head["y"]
+    #print(f"up: head: {head}, board height: {board_height}")
     is_move_safe["down"] = False if not is_move_safe["down"] else my_head["y"] - 1 > 0
 
     # TODO: Step 2 - Prevent your Battlesnake from colliding with itself
-    # my_body = game_state['you']['body']
+
+    my_body = game_state['you']['body']
+    for move, isSafe in is_move_safe.items():
+            if isSafe:
+                move_x = 0
+                move_y = 0
+                if move == "up":
+                    move_y = 1
+                if move == "down":
+                    move_y = -1
+                if move == "right":
+                    move_x = 1
+                if move == "left":
+                    move_x = -1
+
+                is_move_safe[move] = avoidCollision( my_head, my_body, move_x, move_y)
 
     # TODO: Step 3 - Prevent your Battlesnake from colliding with other Battlesnakes
     # opponents = game_state['board']['snakes']
