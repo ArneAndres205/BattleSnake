@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+
+battlesnake play -W 11 -H 11 --name 'Python Starter Project' --url http://localhost:8000 -g solo --browser
