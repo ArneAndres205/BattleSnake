@@ -72,6 +72,49 @@ def avoidsBoundaries(new_head_x, new_head_y, board_width, board_height):
 
     return True
 
+def isMoveSafeRecursive(my_head_x, my_head_y, game_state, recursionCount, maxRecursion):
+    print(f"Recursion: {recursionCount}, head_x: {my_head_x}, head_y {my_head_y}")
+    if recursionCount > maxRecursion:
+            return True
+    
+    moves = {"up", "down", "left", "right"}
+    safe_moves = []
+    for move in moves:
+        move_x = 0
+        move_y = 0
+        if move == "up":
+            move_y = 1
+            #print("up recursive")
+        if move == "down":
+            move_y = -1
+            #print("down")
+        if move == "right":
+            move_x = 1
+            #print("right")
+        if move == "left":
+            move_x = -1
+            #print("left")
+
+        new_head_x = my_head_x + move_x
+        new_head_y = my_head_y + move_y
+
+        board_width = game_state['board']['width']
+        board_height = game_state['board']['height']
+        if not (avoidsBoundaries(new_head_x, new_head_y, board_width, board_height)):
+            print(f"Boundary Collisison on {move}")
+            continue
+
+        if not (avoidsCollisionWithBodies(new_head_x, new_head_y, game_state)):
+            print(f"Body Collisison on {move}")
+            continue
+
+        recursionCount = recursionCount +1;
+        print(f"go deeper on {move}")
+        if isMoveSafeRecursive(new_head_x, new_head_y, game_state, recursionCount, maxRecursion):
+            safe_moves.append(move)
+
+    print(f"Return safe moves greater then {len(safe_moves)}")
+    return len(safe_moves) > 0
 
 def getSafeMoves(game_state: typing.Dict):
     moves = {"up", "down", "left", "right"}
@@ -88,30 +131,36 @@ def getSafeMoves(game_state: typing.Dict):
     for move in moves:
         move_x = 0
         move_y = 0
+        #print(f"---------------{move}-------------")
         if move == "up":
             move_y = 1
-            print("up")
+            #print("up recursive")
         if move == "down":
             move_y = -1
-            print("down")
+            #print("down")
         if move == "right":
             move_x = 1
-            print("right")
+            #print("right")
         if move == "left":
             move_x = -1
-            print("left")
+            #print("left")
 
         new_head_x = my_head["x"] + move_x
         new_head_y = my_head["y"] + move_y
 
+        board_width = game_state['board']['width']
+        board_height = game_state['board']['height']
         if not (avoidsBoundaries(new_head_x, new_head_y, board_width, board_height)):
+            print(f"Boundary Collisison on {move}")
             continue
 
         if not (avoidsCollisionWithBodies(new_head_x, new_head_y, game_state)):
+            print(f"Body Collisison on {move}")
             continue
 
-        print(f"Added Save move {move}")
-        safe_moves.append(move)
+        if isMoveSafeRecursive(new_head_x, new_head_y, game_state, 0, 5):
+            print(f"Added Save move {move}")
+            safe_moves.append(move)
 
     return safe_moves
 
@@ -123,7 +172,7 @@ def move(game_state: dict) -> dict:
     safe_moves = getSafeMoves(game_state)
 
     if len(safe_moves) == 0:
-        print(f"MOVE {game_state['turn']}: No safe moves detected! Moving down")
+        #print(f"MOVE {game_state['turn']}: No safe moves detected! Moving down")
         return {"move": "down"}
 
     # Step 4 - Move towards food instead of random, to regain health and survive longer
@@ -134,7 +183,7 @@ def move(game_state: dict) -> dict:
         # Choose a random move from the safe ones
         next_move = random.choice(safe_moves)
 
-    print(f"MOVE {game_state['turn']}: {next_move}")
+    #print(f"MOVE {game_state['turn']}: {next_move}")
     return {"move": next_move}
 
 
@@ -150,7 +199,7 @@ def move_towards_food(game_state: dict, safe_moves: list[str]) -> str:
 
     smallest_distance = min(food_distances)
     nearest_food = food[food_distances.index(smallest_distance)]
-    print(f"NEAREST FOOD: {nearest_food}")
+    #print(f"NEAREST FOOD: {nearest_food}")
 
     move_distances: list[int] = []
     for sm in safe_moves:
@@ -165,7 +214,7 @@ def move_towards_food(game_state: dict, safe_moves: list[str]) -> str:
 
     smallest_distance_move = min(move_distances)
     best_move = safe_moves[move_distances.index(smallest_distance_move)]
-    print(f"BEST MOVE TOWARDS FOOD: {best_move}")
+    #print(f"BEST MOVE TOWARDS FOOD: {best_move}")
 
     return best_move
 
