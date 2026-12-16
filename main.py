@@ -54,7 +54,7 @@ def avoidsCollisionWithBodies(new_head_x, new_head_y, game_state):
     for snake in game_state["board"]["snakes"]:
         # Ignore tail, as it moves
         # Ignoreing Tail FAILS if enemy eats...
-        if not avoidsCollisionsWithBody(new_head_x, new_head_y, snake["body"][:1]):
+        if not avoidsCollisionsWithBody(new_head_x, new_head_y, snake["body"]):
             return False
 
     return True
