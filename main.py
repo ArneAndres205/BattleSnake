@@ -38,21 +38,8 @@ def start(game_state: typing.Dict):
 def end(game_state: typing.Dict):
     print("GAME OVER\n")
 
-def avoidCollision(my_head, my_body, move_x, move_y):
-    if(len(my_body) <= 2):
-        print(f"Early out len:{len(my_body)}")
-        return True
-
-    #bunched up on one square at start
-    if(my_body[1] == my_body[2]):
-        return True
-
-    new_head_x = my_head["x"] + move_x
-    new_head_y = my_head["y"] + move_y
-
-    #print(f"move: {move_x}/{move_y}")
-    # skip head and neck
-    for segment in my_body[2:]:
+def avoidsCollisionsWithBody(new_head_x, new_head_y, body):
+    for segment in body:
         segment_x = segment["x"]
         segment_y = segment["y"]
         #print(f"new head x: {new_head_x}, new head y: {new_head_y}")
@@ -60,80 +47,71 @@ def avoidCollision(my_head, my_body, move_x, move_y):
         hit = segment_x == new_head_x and segment_y == new_head_y
         if hit == True:
             return False
+    
+    return True
+
+def avoidsCollisionWithOpponents(new_head_x, new_head_y, game_state):
+    for snake in game_state["board"]["snakes"]:
+        # Ignore tail, as it moves
+        # Ignoreing Tail FAILS if enemy eats...
+        if not avoidsCollisionsWithBody(new_head_x, new_head_y, snake["body"]):
+            return False
 
     return True
 
-def avoidsBoundaries(new_head, board_width, board_height):
-    if(new_head["x"] >= board_width):
+
+def avoidsBoundaries(new_head_x, new_head_y, board_width, board_height):
+    if(new_head_x >= board_width):
         return False
-    if(new_head["x"] < 0):
+    if(new_head_x < 0):
         return False
-    if(new_head["y"] >= board_height):
+    if(new_head_y >= board_height):
         return False
-    if(new_head["y"] < 0):
+    if(new_head_y < 0):
         return False
 
     return True
 
 
 def getSafeMoves(game_state: typing.Dict):
-    is_move_safe = {"up": True, "down": True, "left": True, "right": True}
+    moves = {"up", "down", "left", "right"}
     
     # We've included code to prevent your Battlesnake from moving backwards
     my_head = game_state["you"]["body"][0]  # Coordinates of your head
-    my_neck = game_state["you"]["body"][1]  # Coordinates of your "neck"
-
-    if my_neck["x"] < my_head["x"]:  # Neck is left of head, don't move left
-        is_move_safe["left"] = False
-
-    elif my_neck["x"] > my_head["x"]:  # Neck is right of head, don't move right
-        is_move_safe["right"] = False
-
-    elif my_neck["y"] < my_head["y"]:  # Neck is below head, don't move down
-        is_move_safe["down"] = False
-
-    elif my_neck["y"] > my_head["y"]:  # Neck is above head, don't move up
-        is_move_safe["up"] = False
 
     # TODO: Step 1 - Prevent your Battlesnake from moving out of bounds
     board_width = game_state['board']['width']
     board_height = game_state['board']['height']
 
-    is_move_safe["left"] = False if not is_move_safe["left"] else my_head["x"] - 1 > 0
-    is_move_safe["right"] = False if not is_move_safe["right"] else my_head["x"] + 1 < board_width
-    is_move_safe["up"] = False if not is_move_safe["up"] else my_head["y"] + 1 < board_height
-    head = my_head["y"]
-    #print(f"up: head: {head}, board height: {board_height}")
-    is_move_safe["down"] = False if not is_move_safe["down"] else my_head["y"] - 1 > 0
-
     # TODO: Step 2 - Prevent your Battlesnake from colliding with itself
-
-    my_body = game_state['you']['body']
-    for move, isSafe in is_move_safe.items():
-            if isSafe:
-                move_x = 0
-                move_y = 0
-                if move == "up":
-                    move_y = 1
-                if move == "down":
-                    move_y = -1
-                if move == "right":
-                    move_x = 1
-                if move == "left":
-                    move_x = -1
-
-                is_move_safe[move] = avoidCollision( my_head, my_body, move_x, move_y)
-
-    # TODO: Step 3 - Prevent your Battlesnake from colliding with other Battlesnakes
-    # opponents = game_state['board']['snakes']
-
-    # Are there any safe moves left?
     safe_moves = []
-    for move, isSafe in is_move_safe.items():
-        if isSafe:
-            safe_moves.append(move)
-            print(f"Added Save move {move}")
+    for move in moves:
+        move_x = 0
+        move_y = 0
+        if move == "up":
+            move_y = 1
+            print("up")
+        if move == "down":
+            move_y = -1
+            print("down")
+        if move == "right":
+            move_x = 1
+            print("right")
+        if move == "left":
+            move_x = -1
+            print("left")
 
+        new_head_x = my_head["x"] + move_x
+        new_head_y = my_head["y"] + move_y
+
+        if not (avoidsBoundaries(new_head_x, new_head_y, board_width, board_height)):
+            continue
+
+        if not (avoidsCollisionWithOpponents(new_head_x, new_head_y, game_state)):
+            continue
+
+        print(f"Added Save move {move}")
+        safe_moves.append(move)
 
     return safe_moves
 
