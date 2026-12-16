@@ -141,21 +141,55 @@ def getSafeMoves(game_state: typing.Dict):
 # move is called on every turn and returns your next move
 # Valid moves are "up", "down", "left", or "right"
 # See https://docs.battlesnake.com/api/example-move for available data
-def move(game_state: typing.Dict) -> typing.Dict:
+def move(game_state: dict) -> dict:
     safe_moves = getSafeMoves(game_state)
 
     if len(safe_moves) == 0:
         print(f"MOVE {game_state['turn']}: No safe moves detected! Moving down")
         return {"move": "down"}
 
-    # Choose a random move from the safe ones
-    next_move = random.choice(safe_moves)
-
-    # TODO: Step 4 - Move towards food instead of random, to regain health and survive longer
-    # food = game_state['board']['food']
+    # Step 4 - Move towards food instead of random, to regain health and survive longer
+    food: list[dict[str, int]] = game_state['board']['food']
+    if len(food) > 0:
+        next_move = move_towards_food(game_state, safe_moves)
+    else:
+        # Choose a random move from the safe ones
+        next_move = random.choice(safe_moves)
 
     print(f"MOVE {game_state['turn']}: {next_move}")
     return {"move": next_move}
+
+
+def move_towards_food(game_state: dict, safe_moves: list[str]) -> str:
+    food: list[dict[str, int]] = game_state['board']['food']
+    head: dict[str, int] = game_state['you']['head']
+    food_distances: list[int] = []
+    for f in food:
+        dist_x = abs(f["x"] - head["x"])
+        dist_y = abs(f["y"] - head["y"])
+        dist = dist_x + dist_y
+        food_distances.append(dist)
+
+    smallest_distance = min(food_distances)
+    nearest_food = food[food_distances.index(smallest_distance)]
+    print(f"NEAREST FOOD: {nearest_food}")
+
+    move_distances: list[int] = []
+    for sm in safe_moves:
+        dx = -1 if sm == "left" else 1 if sm == "right" else 0
+        dy = -1 if sm == "down" else 1 if sm == "up" else 0
+        new_x = head["x"] + dx
+        new_y = head["y"] + dy
+        dist_x = abs(nearest_food["x"] - new_x)
+        dist_y = abs(nearest_food["y"] - new_y)
+        dist = dist_x + dist_y
+        move_distances.append(dist)
+
+    smallest_distance_move = min(move_distances)
+    best_move = safe_moves[move_distances.index(smallest_distance_move)]
+    print(f"BEST MOVE TOWARDS FOOD: {best_move}")
+
+    return best_move
 
 
 # Start server when `python main.py` is run
