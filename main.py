@@ -79,7 +79,7 @@ def avoidsBoundaries(new_head_x, new_head_y, board_width, board_height):
 def isMoveSafeRecursive(my_head_x, my_head_y, game_state, myBody, recursionCount, maxRecursion, prevMove):
     #print(f"Recursion: {recursionCount}, head_x: {my_head_x}, head_y {my_head_y}")
     if recursionCount > maxRecursion:
-            return True
+            return maxRecursion
     
     moves = {"up", "down", "left", "right"}
     safe_moves = []
@@ -124,11 +124,10 @@ def isMoveSafeRecursive(my_head_x, my_head_y, game_state, myBody, recursionCount
         #print(f"go deeper on {move}")
         newBody = copy.deepcopy(myBody)
         newBody.append({"x":new_head_x, "y":new_head_y})
-        if isMoveSafeRecursive(new_head_x, new_head_y, game_state, newBody, recursionCount, maxRecursion, prevMove=move):
-            safe_moves.append(move)
+        safe_moves.append(isMoveSafeRecursive(new_head_x, new_head_y, game_state, newBody, recursionCount, maxRecursion, prevMove=move))
 
     #print(f"Return safe moves greater then {len(safe_moves)}")
-    return len(safe_moves) > 0
+    return -1 if len(safe_moves) == 0 else max(safe_moves)
 
 def getSafeMoves(game_state: typing.Dict):
     moves = {"up", "down", "left", "right"}
@@ -172,9 +171,9 @@ def getSafeMoves(game_state: typing.Dict):
             #print(f"Body Collisison on {move}")
             continue
 
-        if isMoveSafeRecursive(new_head_x, new_head_y, game_state, myBody, 0, 12, move):
-            #print(f"Added Save move {move}")
-            safe_moves.append(move)
+        recursionDepth = isMoveSafeRecursive(new_head_x, new_head_y, game_state, myBody, 0, 12, move)
+        #print(f"Added Save move {move}")
+        safe_moves.append({"move":move, "depth":recursionDepth})
 
     return safe_moves
 
@@ -189,13 +188,17 @@ def move(game_state: dict) -> dict:
         #print(f"MOVE {game_state['turn']}: No safe moves detected! Moving down")
         return {"move": "down"}
 
+    maxDepth = max(move["depth"] for move in safe_moves)
+    best_moves = [x for x in safe_moves if x["depth"] == maxDepth]
+    flat_moves = [d["move"] for d in best_moves]
+
     # Step 4 - Move towards food instead of random, to regain health and survive longer
     food: list[dict[str, int]] = game_state['board']['food']
     if len(food) > 0:
-        next_move = move_towards_food(game_state, safe_moves)
+        next_move = move_towards_food(game_state, flat_moves)
     else:
         # Choose a random move from the safe ones
-        next_move = random.choice(safe_moves)
+        next_move = random.choice(flat_moves)
 
     #print(f"MOVE {game_state['turn']}: {next_move}")
     return {"move": next_move}
