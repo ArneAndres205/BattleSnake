@@ -12,6 +12,7 @@
 
 import random
 import typing
+import copy
 
 
 # info is called when you create your Battlesnake on play.battlesnake.com
@@ -50,11 +51,14 @@ def avoidsCollisionsWithBody(new_head_x, new_head_y, body):
     
     return True
 
-def avoidsCollisionWithBodies(new_head_x, new_head_y, game_state):
+def avoidsCollisionWithBodies(new_head_x, new_head_y, game_state, myBody):
+    if not avoidsCollisionsWithBody(new_head_x, new_head_y, myBody[:-1]):
+        return False
+    
     for snake in game_state["board"]["snakes"]:
         # Ignore tail, as it moves
         # Ignoreing Tail FAILS if enemy eats...
-        if not avoidsCollisionsWithBody(new_head_x, new_head_y, snake["body"]):
+        if not avoidsCollisionsWithBody(new_head_x, new_head_y, snake["body"][:-1]):
             return False
 
     return True
@@ -72,8 +76,8 @@ def avoidsBoundaries(new_head_x, new_head_y, board_width, board_height):
 
     return True
 
-def isMoveSafeRecursive(my_head_x, my_head_y, game_state, recursionCount, maxRecursion):
-    print(f"Recursion: {recursionCount}, head_x: {my_head_x}, head_y {my_head_y}")
+def isMoveSafeRecursive(my_head_x, my_head_y, game_state, myBody, recursionCount, maxRecursion, prevMove):
+    #print(f"Recursion: {recursionCount}, head_x: {my_head_x}, head_y {my_head_y}")
     if recursionCount > maxRecursion:
             return True
     
@@ -84,15 +88,23 @@ def isMoveSafeRecursive(my_head_x, my_head_y, game_state, recursionCount, maxRec
         move_y = 0
         if move == "up":
             move_y = 1
+            if prevMove == "down":
+                continue
             #print("up recursive")
         if move == "down":
             move_y = -1
+            if prevMove == "up":
+                continue
             #print("down")
         if move == "right":
             move_x = 1
+            if prevMove == "left":
+                continue
             #print("right")
         if move == "left":
             move_x = -1
+            if prevMove == "right":
+                continue
             #print("left")
 
         new_head_x = my_head_x + move_x
@@ -101,19 +113,21 @@ def isMoveSafeRecursive(my_head_x, my_head_y, game_state, recursionCount, maxRec
         board_width = game_state['board']['width']
         board_height = game_state['board']['height']
         if not (avoidsBoundaries(new_head_x, new_head_y, board_width, board_height)):
-            print(f"Boundary Collisison on {move}")
+            #print(f"Boundary Collisison on {move}")
             continue
 
-        if not (avoidsCollisionWithBodies(new_head_x, new_head_y, game_state)):
-            print(f"Body Collisison on {move}")
+        if not (avoidsCollisionWithBodies(new_head_x, new_head_y, game_state, myBody)):
+            #print(f"Body Collisison on {move}")
             continue
 
         recursionCount = recursionCount +1;
-        print(f"go deeper on {move}")
-        if isMoveSafeRecursive(new_head_x, new_head_y, game_state, recursionCount, maxRecursion):
+        #print(f"go deeper on {move}")
+        newBody = copy.deepcopy(myBody)
+        newBody.append({"x":new_head_x, "y":new_head_y})
+        if isMoveSafeRecursive(new_head_x, new_head_y, game_state, newBody, recursionCount, maxRecursion, prevMove=move):
             safe_moves.append(move)
 
-    print(f"Return safe moves greater then {len(safe_moves)}")
+    #print(f"Return safe moves greater then {len(safe_moves)}")
     return len(safe_moves) > 0
 
 def getSafeMoves(game_state: typing.Dict):
@@ -151,15 +165,15 @@ def getSafeMoves(game_state: typing.Dict):
         board_width = game_state['board']['width']
         board_height = game_state['board']['height']
         if not (avoidsBoundaries(new_head_x, new_head_y, board_width, board_height)):
-            print(f"Boundary Collisison on {move}")
+            #print(f"Boundary Collisison on {move}")
+            continue
+        myBody = game_state["you"]["body"]
+        if not (avoidsCollisionWithBodies(new_head_x, new_head_y, game_state, myBody)):
+            #print(f"Body Collisison on {move}")
             continue
 
-        if not (avoidsCollisionWithBodies(new_head_x, new_head_y, game_state)):
-            print(f"Body Collisison on {move}")
-            continue
-
-        if isMoveSafeRecursive(new_head_x, new_head_y, game_state, 0, 5):
-            print(f"Added Save move {move}")
+        if isMoveSafeRecursive(new_head_x, new_head_y, game_state, myBody, 0, 12, move):
+            #print(f"Added Save move {move}")
             safe_moves.append(move)
 
     return safe_moves
