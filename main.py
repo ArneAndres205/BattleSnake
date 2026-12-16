@@ -23,9 +23,9 @@ def info() -> typing.Dict:
     return {
         "apiversion": "1",
         "author": "",  # TODO: Your Battlesnake Username
-        "color": "#888888",  # TODO: Choose color
-        "head": "default",  # TODO: Choose head
-        "tail": "default",  # TODO: Choose tail
+        "color": "#39C549",  # TODO: Choose color
+        "head": "evil",  # TODO: Choose head
+        "tail": "bolt",  # TODO: Choose tail
     }
 
 
@@ -39,7 +39,6 @@ def end(game_state: typing.Dict):
     print("GAME OVER\n")
 
 def avoidCollision(my_head, my_body, move_x, move_y):
-    
     if(len(my_body) <= 2):
         print(f"Early out len:{len(my_body)}")
         return True
@@ -54,17 +53,27 @@ def avoidCollision(my_head, my_body, move_x, move_y):
     #print(f"move: {move_x}/{move_y}")
     # skip head and neck
     for segment in my_body[2:]:
-        
         segment_x = segment["x"]
         segment_y = segment["y"]
         #print(f"new head x: {new_head_x}, new head y: {new_head_y}")
         #print(f"segment x: {segment_x}, segment y: {segment_y}")
-        hit = segment["x"] == new_head_x and segment["y"] == new_head_y
+        hit = segment_x == new_head_x and segment_y == new_head_y
         if hit == True:
             return False
 
     return True
 
+def avoidsBoundaries(new_head, board_width, board_height):
+    if(new_head["x"] >= board_width):
+        return False
+    if(new_head["x"] < 0):
+        return False
+    if(new_head["y"] >= board_height):
+        return False
+    if(new_head["y"] < 0):
+        return False
+
+    return True
 
 
 def getSafeMoves(game_state: typing.Dict):
